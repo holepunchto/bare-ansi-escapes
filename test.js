@@ -170,6 +170,48 @@ test('key decoder, meta alphanumeric uppercase', (t) => {
     .write('\x1bF')
 })
 
+test('key decoder, meta non-alphanumeric', (t) => {
+  t.plan(25)
+
+  const stream = new PassThrough()
+
+  const expected = ['/', '-', ';', '.', ']']
+
+  let i = 0
+
+  stream
+    .pipe(new KeyDecoder())
+    .on('data', (key) => {
+      t.is(key.name, expected[i])
+      t.is(key.sequence, '\x1b' + expected[i++])
+      t.absent(key.ctrl)
+      t.ok(key.meta)
+      t.absent(key.shift)
+    })
+    .write('\x1b/\x1b-\x1b;\x1b.\x1b]')
+})
+
+test('key decoder, meta non-ascii', (t) => {
+  t.plan(15)
+
+  const stream = new PassThrough()
+
+  const expected = ['é', 'ф', '🍐']
+
+  let i = 0
+
+  stream
+    .pipe(new KeyDecoder())
+    .on('data', (key) => {
+      t.is(key.name, expected[i])
+      t.is(key.sequence, '\x1b' + expected[i++])
+      t.absent(key.ctrl)
+      t.ok(key.meta)
+      t.absent(key.shift)
+    })
+    .write('\x1bé\x1bф\x1b🍐')
+})
+
 test('key decoder, backspace', (t) => {
   t.plan(8)
 
